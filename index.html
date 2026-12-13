@@ -47,3 +47,48 @@ document.getElementById('order').onclick=function(){var no='MS'+Date.now().toStr
 var snow=document.getElementById('snow');for(var i=0;i<24;i++){var s=document.createElement('i');s.textContent='❄';s.style.left=Math.random()*100+'vw';s.style.fontSize=(10+Math.random()*14)+'px';s.style.animationDuration=(7+Math.random()*9)+'s';s.style.animationDelay=(-Math.random()*10)+'s';snow.appendChild(s)}
 render();
 </script></body></html>
+<script>
+/* v4 enhancements from Shipmas feedback (@lobg): preserve edits, weights, undo, share link, autosave */
+(function(){
+var SPECS=['375ml/瓶 · 约650g（含瓶）','约500g/份','约500g/份','约1.2kg/个'];
+var GRAMS=[650,500,500,1200];
+var editedTo=false,editedGreeting=false,notice='';
+var history=[],future=[];
+function $(id){return document.getElementById(id)}
+function snap(){return JSON.stringify({scene:S.scene,counts:S.counts.slice(),to:$('to').value,greeting:$('greeting').value})}
+function restore(j){var o=JSON.parse(j);S.scene=o.scene;S.counts=o.counts.slice();$('to').value=o.to;$('greeting').value=o.greeting;editedTo=true;editedGreeting=true;render();enhance()}
+function pushHistory(){var s=snap();if(history[history.length-1]!==s){history.push(s);if(history.length>40)history.shift();future=[]}}
+function weight(){return S.counts.reduce(function(a,c,i){return a+c*GRAMS[i]},0)}
+function fmtW(g){return g>=1000?(g/1000).toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+'kg':g+'g'}
+function dirty(){var p=SCENES[S.scene].counts;return S.counts.some(function(c,i){return c!==p[i]})||editedTo||editedGreeting}
+function enhance(){
+ document.querySelectorAll('.flavor .info p').forEach(function(p,i){if(p&&!p.dataset.spec){p.dataset.spec=1;p.textContent=p.textContent+' · 规格 '+SPECS[i]}});
+ var b=$('budget');if(b&&!b.dataset.w){var d=document.createElement('div');d.id='weightLine';d.style.marginTop='6px';b.appendChild(d);b.dataset.w=1}
+ var wl=$('weightLine');if(wl)wl.textContent='⚖️ 整盒约重 '+fmtW(weight())+'（乌石荔枝酒375ml/瓶约650g含瓶，钦蜜88百香果约500g/份，黑金刚莲雾约500g/份，西瓜凤梨约1.2kg/个；鲜果重量以商家确认为准）。';
+ var hint=document.querySelector('#flavors .hint');if(hint)hint.textContent='用 + / − 调整每味份数。切换场景不会覆盖你已改的份数、收礼人和寄语；想用推荐配比时点下方按钮。';
+ var bar=$('v4bar');if(!bar){bar=document.createElement('div');bar.id='v4bar';bar.style.cssText='display:flex;flex-wrap:wrap;gap:10px;margin-top:14px';var sceneCard=$('scene');sceneCard.appendChild(bar);
+  bar.innerHTML='<button class="opt" id="applyPreset">✨ 应用本场景推荐份数</button><button class="opt" id="undoBtn">↩️ 撤销</button><button class="opt" id="redoBtn">↪️ 重做</button><button class="opt" id="shareBtn">🔗 复制分享链接（带我的配置）</button><span id="v4notice" style="align-self:center;color:#8a5a00;font-size:14px"></span>';
+  $('applyPreset').onclick=function(){pushHistory();S.counts=SCENES[S.scene].counts.slice();if(!editedTo)$('to').value=SCENES[S.scene].to;if(!editedGreeting)$('greeting').value=SCENES[S.scene].greeting;notice='已应用推荐份数，可点撤销恢复。';render();enhance()};
+  $('undoBtn').onclick=function(){if(!history.length){notice='没有可撤销的修改。';enhance();return}future.push(snap());restore(history.pop());notice='已撤销上一步。';enhance()};
+  $('redoBtn').onclick=function(){if(!future.length){notice='没有可重做的修改。';enhance();return}history.push(snap());restore(future.pop());notice='已重做。';enhance()};
+  $('shareBtn').onclick=function(){var u=location.origin+location.pathname+'?s='+S.scene+'&c='+S.counts.join(',')+'&to='+encodeURIComponent($('to').value);if(navigator.clipboard)navigator.clipboard.writeText(u);this.textContent='✅ 分享链接已复制';notice='朋友打开链接就能看到你配的这一盒。';enhance()};
+ }
+ var n=$('v4notice');if(n)n.textContent=notice;
+ try{localStorage.setItem('giftbox-v4',snap())}catch(e){}
+}
+var origRender=render;render=function(){origRender();enhance()};
+document.addEventListener('input',function(e){if(e.target.id==='to')editedTo=true;if(e.target.id==='greeting')editedGreeting=true;enhance()});
+document.addEventListener('click',function(e){
+ var btn=e.target.closest?e.target.closest('#scenes button'):null;
+ if(btn){var idx=Array.prototype.indexOf.call(btn.parentNode.children,btn);
+  if(idx!==S.scene&&dirty()){e.preventDefault();e.stopPropagation();pushHistory();S.scene=idx;if(!editedTo)$('to').value=SCENES[idx].to;if(!editedGreeting)$('greeting').value=SCENES[idx].greeting;notice='已切换场景，并保留你改过的份数'+(editedTo||editedGreeting?'、收礼人与寄语':'')+'。想用推荐配比点“应用本场景推荐份数”。';render();enhance();return}
+  pushHistory();notice='';setTimeout(enhance,0);return}
+ if(e.target.closest&&e.target.closest('.stepper button')){pushHistory();setTimeout(enhance,0)}
+},true);
+var q=new URLSearchParams(location.search);
+if(q.get('c')){var c=q.get('c').split(',').map(Number);if(c.length===4&&c.every(function(x){return x>=0&&x<=8})){S.counts=c;S.scene=Math.min(2,Math.max(0,Number(q.get('s'))||0));if(q.get('to')){$('to').value=q.get('to');editedTo=true}notice='已载入分享链接里的配置。'}}
+else{try{var saved=localStorage.getItem('giftbox-v4');if(saved){var o=JSON.parse(saved);if(o&&o.counts&&o.counts.length===4){S.scene=o.scene;S.counts=o.counts;$('to').value=o.to;$('greeting').value=o.greeting;notice='已恢复你上次的配置。'}}}catch(e){}}
+var foot=document.querySelector('footer');if(foot)foot.textContent=foot.textContent.replace('v3','v4');
+render();enhance();
+})();
+</script>
