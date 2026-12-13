@@ -92,3 +92,4 @@ var foot=document.querySelector('footer');if(foot)foot.textContent=foot.textCont
 render();enhance();
 })();
 </script>
+<script>setInterval(function(){var b=document.getElementById('budget');if(!b||document.getElementById('weightLine'))return;var g=[650,500,500,1200],w=S.counts.reduce(function(a,c,i){return a+c*g[i]},0),d=document.createElement('div');d.id='weightLine';d.style.marginTop='6px';d.textContent='⚖️ 整盒约重 '+(w>=1000?(w/1000).toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+'kg':w+'g')+'（乌石荔枝酒375ml/瓶约650g含瓶，钦蜜88百香果约500g/份，黑金刚莲雾约500g/份，西瓜凤梨约1.2kg/个；鲜果重量以商家确认为准）。';b.appendChild(d)},600);</script>
