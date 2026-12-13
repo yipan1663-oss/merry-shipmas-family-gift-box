@@ -11,19 +11,19 @@
 <div class="preview" id="preview"><section class="card"><h2>实时预览</h2><p class="hint">你的全家福礼盒长这样 👇</p>
 <div class="box"><h3>本味日 · 原果序</h3><div class="sub" id="boxSub"></div><div class="slots" id="slots"></div></div>
 <ul class="summary" id="summaryList"></ul><div class="total"><span>合计（含全国包邮）</span><span id="total"></span></div>
-<button class="cta" id="order">🎄 就按这份配，下单</button><button class="ghost" id="copy">📋 复制下单文案</button><button class="ghost" id="download">⬇️ 下载配置单</button>
+<button class="cta" id="order">🎄 就按这份配，生成下单文案（复制发给商家）</button><button class="ghost" id="copy">📋 复制下单文案</button><button class="ghost" id="download">⬇️ 下载配置单</button>
 <div class="share"><b>💌 分享卡预览</b><div class="em" id="shareEm"></div><p id="shareText"></p></div>
 </section></div></div></main>
 <footer>本味日·原果序全家福礼盒配置器 · 为 Merry Shipmas 而作 · 免费托管于 GitHub Pages</footer>
 <dialog id="done"><div style="font-size:52px">🎁</div><h2>配好了！</h2><p id="doneText"></p><button class="cta" onclick="document.getElementById('done').close()">太好了</button></dialog>
 <script>
 var FLAVORS=[{name:'荔枝酒',icon:'🍶',price:128,desc:'压轴大位 · 岭南荔枝酿造，礼盒的 C 位',hero:true},{name:'荔枝干',icon:'🧆',price:48,desc:'清甜软糯，长辈最爱的那一味'},{name:'芒果干',icon:'🥭',price:42,desc:'果香浓郁，小朋友抢着吃'},{name:'菠萝干',icon:'🍍',price:42,desc:'酸甜解腻，配茶刚刚好'}];
-var SCENES=[{name:'🏠 自家吃',counts:[1,2,2,1],hint:'自家吃：果干多配些日常分享，荔枝酒一瓶周末小酌。'},{name:'🧧 送长辈',counts:[2,3,1,1],hint:'送长辈：荔枝酒双瓶显郑重，荔枝干加量，软糯好入口。'},{name:'💼 送客户',counts:[2,2,2,2],hint:'送客户：四味均衡各两份，体面大方不出错。'}];
+var SCENES=[{name:'🏠 自家吃',to:'家人',counts:[1,2,2,1],hint:'自家吃：果干多配些日常分享，荔枝酒一瓶周末小酌。'},{name:'🧧 送长辈',to:'爸妈',counts:[2,3,1,1],hint:'送长辈：荔枝酒双瓶显郑重，荔枝干加量，软糯好入口。'},{name:'💼 送客户',to:'王总',counts:[2,2,2,2],hint:'送客户：四味均衡各两份，体面大方不出错。'}];
 var S={scene:1,counts:SCENES[1].counts.slice()};
 function money(n){return '¥'+n}
 function total(){return S.counts.reduce(function(a,c,i){return a+c*FLAVORS[i].price},0)}
 function render(){
- var sc=document.getElementById('scenes');sc.innerHTML='';SCENES.forEach(function(s,i){var b=document.createElement('button');b.className='opt'+(S.scene===i?' on':'');b.textContent=s.name;b.onclick=function(){S.scene=i;S.counts=s.counts.slice();render()};sc.appendChild(b)});
+ var sc=document.getElementById('scenes');sc.innerHTML='';SCENES.forEach(function(s,i){var b=document.createElement('button');b.className='opt'+(S.scene===i?' on':'');b.textContent=s.name;b.onclick=function(){S.scene=i;S.counts=s.counts.slice();document.getElementById('to').value=s.to||'爸妈';render()};sc.appendChild(b)});
  document.getElementById('sceneHint').textContent=SCENES[S.scene].hint;
  var fl=document.getElementById('flavorList');fl.innerHTML='';FLAVORS.forEach(function(f,i){var d=document.createElement('div');d.className='flavor'+(f.hero?' hero-flavor':'');d.innerHTML='<div class="icon">'+f.icon+'</div><div class="info"><b>'+f.name+(f.hero?'<span class="tag">压轴大位</span>':'')+'</b><p>'+f.desc+' · '+money(f.price)+'/份</p></div><div class="stepper"><button aria-label="减少">−</button><strong>'+S.counts[i]+' 份</strong><button aria-label="增加">+</button></div>';var btns=d.querySelectorAll('button');btns[0].onclick=function(){if(S.counts[i]>0)S.counts[i]--;render()};btns[1].onclick=function(){if(S.counts[i]<8)S.counts[i]++;render()};fl.appendChild(d)});
  document.getElementById('boxSub').textContent=SCENES[S.scene].name+' · 全家福礼盒';
@@ -38,7 +38,7 @@ function orderText(){var to=document.getElementById('to').value.trim()||'家人'
 document.getElementById('to').oninput=updateShare;document.getElementById('greeting').oninput=updateShare;
 document.getElementById('copy').onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(orderText());this.textContent='✅ 已复制下单文案，去粘贴下单吧'};
 document.getElementById('download').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([orderText()],{type:'text/plain;charset=utf-8'}));a.download='原果序全家福礼盒配置单.txt';a.click()};
-document.getElementById('order').onclick=function(){var no='MS'+Date.now().toString().slice(-8);document.getElementById('doneText').textContent='订单号 '+no+' · '+orderLines()+' · 合计 '+money(total())+'。我们会赶在圣诞前把这份本味送到。';document.getElementById('done').showModal()};
+document.getElementById('order').onclick=function(){var no='MS'+Date.now().toString().slice(-8);document.getElementById('doneText').textContent='配置单号（把复制的文案发给商家才算下单） '+no+' · '+orderLines()+' · 合计 '+money(total())+'。我们会赶在圣诞前把这份本味送到。';document.getElementById('done').showModal()};
 var snow=document.getElementById('snow');for(var i=0;i<36;i++){var s=document.createElement('i');s.textContent='❄';s.style.left=Math.random()*100+'vw';s.style.fontSize=(10+Math.random()*14)+'px';s.style.animationDuration=(7+Math.random()*9)+'s';s.style.animationDelay=(-Math.random()*10)+'s';snow.appendChild(s)}
 render();
 </script></body></html>
