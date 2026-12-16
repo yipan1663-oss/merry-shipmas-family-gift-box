@@ -93,3 +93,58 @@ render();enhance();
 })();
 </script>
 <script>setInterval(function(){var b=document.getElementById('budget');if(!b||document.getElementById('weightLine'))return;var g=[650,500,500,1200],w=S.counts.reduce(function(a,c,i){return a+c*g[i]},0),d=document.createElement('div');d.id='weightLine';d.style.marginTop='6px';d.textContent='⚖️ 整盒约重 '+(w>=1000?(w/1000).toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+'kg':w+'g')+'（乌石荔枝酒375ml/瓶约650g含瓶，钦蜜88百香果约500g/份，黑金刚莲雾约500g/份，西瓜凤梨约1.2kg/个；鲜果重量以商家确认为准）。';b.appendChild(d)},600);</script>
+<script src="https://browser.sentry-cdn.com/8.55.0/bundle.min.js" crossorigin="anonymous"></script>
+<script>
+window.GIFTBOX_CONFIG = {
+  convexUrl: "https://scintillating-corgi-996.convex.cloud",
+  sentryDsn: "https://590b1d55f7f6a9f217a8861ee505e493@o4512611225501696.ingest.us.sentry.io/4512611231596544"
+};
+if (window.Sentry) {
+  Sentry.init({
+    dsn: window.GIFTBOX_CONFIG.sentryDsn,
+    tracesSampleRate: 0.2,
+    environment: "production"
+  });
+}
+</script>
+<script src="convex-client.js"></script>
+<script>
+/* Build Break: save each generated configuration to Convex, and file the
+   greeting as a linked message. Failures go to Sentry and never block
+   the existing order-text flow. */
+(function () {
+  var orderBtn = document.getElementById("order");
+  if (!orderBtn || !window.GiftBoxConvex) return;
+  orderBtn.addEventListener("click", function () {
+    try {
+      var recipient = document.getElementById("to").value.trim();
+      var greeting = document.getElementById("greeting").value.trim();
+      var payload = {
+        scene: SCENES[S.scene].name,
+        items: FLAVORS.map(function (f, i) {
+          return { name: f.name, count: S.counts[i], unitPrice: f.price };
+        }).filter(function (item) { return item.count > 0; }),
+        recipient: recipient,
+        greeting: greeting,
+        total: total()
+      };
+      window.GiftBoxConvex.saveConfiguration(payload)
+        .then(function (configurationId) {
+          if (!greeting) return null;
+          return window.GiftBoxConvex.addMessage({
+            configurationId: configurationId,
+            author: recipient || "家人",
+            body: greeting
+          });
+        })
+        .catch(function (error) {
+          console.warn("Convex save failed", error);
+          if (window.Sentry) Sentry.captureException(error);
+        });
+    } catch (error) {
+      console.warn("Convex save failed", error);
+      if (window.Sentry) Sentry.captureException(error);
+    }
+  });
+})();
+</script>
